@@ -1,0 +1,6 @@
+Başarısız giriş sayısı: 4
+
+Not: conversation failed satırlarında kullanıcı adı olmadığı için listede görünmez
+====SAAT | KULLANICI====
+2026-12-04T00:53:43 | tugba
+2026-12-04T00:53:43 | tugba
