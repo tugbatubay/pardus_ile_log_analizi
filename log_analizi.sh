@@ -3,7 +3,12 @@
 
 
 log_file=/var/log/auth.log
-
+echo "Başlangıç tarihi (YYYY-AA-GG, boş bırakabilirsin):"
+read baslangic
+echo "Bitiş tarihi (YYYY-AA-GG, boş bırakabilirsin):"
+read bitis
+echo "Anahtar kelime (boş bırakabilirsin):"
+read anahtar
 echo "Log analizi uygulaması çalışıyor"
 
 if [ ! -f "$log_file" ]; then
@@ -16,6 +21,27 @@ if [ ! -r "$log_file" ]; then
    echo "Dosya okunamadı.Sudo ile tekrar çalıştırmayı deneyin"
    exit 1
 fi 
+
+
+cp "$log_file" gecici.log
+
+if [ -n "$baslangic" ]; then
+    awk -v b="$baslangic" 'substr($1,1,10) >= b' gecici.log > gecici2.log
+    mv gecici2.log gecici.log
+fi
+
+if [ -n "$bitis" ]; then
+    awk -v e="$bitis" 'substr($1,1,10) <= e' gecici.log > gecici2.log
+    mv gecici2.log gecici.log
+fi
+
+if [ -n "$anahtar" ]; then
+    grep -i "$anahtar" gecici.log > gecici2.log
+    mv gecici2.log gecici.log
+fi
+
+log_file=gecici.log
+
   
 log_fails(){
      grep -E "auth could not identify password|conversation failed" "$log_file"
@@ -48,3 +74,4 @@ echo "" | tee -a rapor.txt
 echo "====EN SIK HATA MESAJLARI====" | tee -a rapor.txt
 log_top_errors | tee -a rapor.txt
 
+rm -f gecici.log gecici2.log
