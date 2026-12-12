@@ -3,6 +3,14 @@
 
 
 log_file=/var/log/auth.log
+
+kayit_dosyasi="calisma_kaydi.txt"
+
+kayit_yaz(){
+    echo "$(date '+%Y-%m-%d %H:%M:%S') | $1" >> "$kayit_dosyasi"
+}
+
+
 echo "Başlangıç tarihi (YYYY-AA-GG, boş bırakabilirsin):"
 read baslangic
 echo "Bitiş tarihi (YYYY-AA-GG, boş bırakabilirsin):"
@@ -13,16 +21,18 @@ echo "Log analizi uygulaması çalışıyor"
 
 if [ ! -f "$log_file" ]; then
    echo "Dosya Bulunamadı"
+   kayit_yaz "HATA: dosya bulunamadı ($log_file)" 
    exit 1
 fi 
 
 
 if [ ! -r "$log_file" ]; then
    echo "Dosya okunamadı.Sudo ile tekrar çalıştırmayı deneyin"
+   kayit_yaz "HATA: dosya okunamadı ($log_file)"
    exit 1
 fi 
 
-
+kayit_yaz "Analiz başladı | dosya: $log_file | başlangıç: ${baslangic:-yok} | bitiş: ${bitis:-yok} | anahtar: ${anahtar:-yok}"
 cp "$log_file" gecici.log
 
 if [ -n "$baslangic" ]; then
@@ -74,4 +84,5 @@ echo "" | tee -a rapor.txt
 echo "====EN SIK HATA MESAJLARI====" | tee -a rapor.txt
 log_top_errors | tee -a rapor.txt
 
+kayit_yaz "Analiz bitti | başarısız giriş sayısı: $(log_fail_counts) | rapor: rapor.txt"
 rm -f gecici.log gecici2.log
