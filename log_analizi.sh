@@ -11,13 +11,35 @@ kayit_yaz(){
 }
 
 
-echo "Başlangıç tarihi (YYYY-AA-GG, boş bırakabilirsin):"
-read baslangic
-echo "Bitiş tarihi (YYYY-AA-GG, boş bırakabilirsin):"
-read bitis
-echo "Anahtar kelime (boş bırakabilirsin):"
-read anahtar
-echo "Log analizi uygulaması çalışıyor"
+
+echo "1) Terminal (CLI)"
+echo "2) Menülü ekran (TUI)"
+echo "3) Pencere (GUI)"
+echo "Seçimin (1/2/3):"
+read secim
+
+if [ "$secim" = "1" ]; then
+    echo "Başlangıç tarihi (YYYY-AA-GG, boş bırakabilirsin):"
+    read baslangic
+    echo "Bitiş tarihi (YYYY-AA-GG, boş bırakabilirsin):"
+    read bitis
+    echo "Anahtar kelime (boş bırakabilirsin):"
+    read anahtar
+elif [ "$secim" = "2" ]; then
+    baslangic=$(whiptail --inputbox "Başlangıç tarihi (YYYY-AA-GG, boş olabilir):" 10 60 3>&1 1>&2 2>&3)
+    bitis=$(whiptail --inputbox "Bitiş tarihi (YYYY-AA-GG, boş olabilir):" 10 60 3>&1 1>&2 2>&3)
+    anahtar=$(whiptail --inputbox "Anahtar kelime (boş olabilir):" 10 60 3>&1 1>&2 2>&3)
+elif [ "$secim" = "3" ]; then
+    baslangic=$(zenity --entry --title="Log Analiz" --text="Başlangıç tarihi (YYYY-AA-GG, boş olabilir):")
+    bitis=$(zenity --entry --title="Log Analiz" --text="Bitiş tarihi (YYYY-AA-GG, boş olabilir):")
+    anahtar=$(zenity --entry --title="Log Analiz" --text="Anahtar kelime (boş olabilir):")
+else
+    echo "Hatalı seçim"
+    exit 1
+fi
+
+
+
 
 if [ ! -f "$log_file" ]; then
    echo "Dosya Bulunamadı"
@@ -86,3 +108,9 @@ log_top_errors | tee -a rapor.txt
 
 kayit_yaz "Analiz bitti | başarısız giriş sayısı: $(log_fail_counts) | rapor: rapor.txt"
 rm -f gecici.log gecici2.log
+
+if [ "$secim" = "2" ]; then
+    whiptail --textbox rapor.txt 25 80
+elif [ "$secim" = "3" ]; then
+    zenity --text-info --title="Rapor" --filename=rapor.txt --width=700 --height=500
+fi
