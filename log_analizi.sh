@@ -15,8 +15,24 @@ kayit_yaz(){
 echo "1) Terminal (CLI)"
 echo "2) Menülü ekran (TUI)"
 echo "3) Pencere (GUI)"
-echo "Seçimin (1/2/3):"
+echo "4) Otomatik çalışmayı aç (her gün 09:00)"
+echo "Seçimin (1/2/3/4):"
 read secim
+
+if [ "$secim" = "4" ]; then
+    klasor=$(pwd)
+    satir="0 9 * * * cd $klasor && printf '1\n\n\n\n' | ./log_analizi.sh"
+
+    if crontab -l 2>/dev/null | grep -q "log_analizi.sh"; then
+        echo "Otomatik çalışma zaten açık"
+    else
+        (crontab -l 2>/dev/null; echo "$satir") | crontab -
+        echo "Otomatik çalışma açıldı, her gün 09:00'da çalışacak"
+        kayit_yaz "Cron satırı eklendi"
+    fi
+    exit 0
+fi
+
 
 if [ "$secim" = "1" ]; then
     echo "Başlangıç tarihi (YYYY-AA-GG, boş bırakabilirsin):"
