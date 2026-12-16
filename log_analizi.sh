@@ -45,10 +45,14 @@ if [ "$secim" = "4" ]; then
 fi
 
 
-if [ "$secim" = "1" ]; then
+case "$secim" in
+1)
     echo "Hangi log dosyası?"
-    echo "1) ${loglar[0]}"
-    echo "2) ${loglar[1]}"
+    sira=1
+    for log in "${loglar[@]}"; do
+        echo "$sira) $log"
+        sira=$((sira+1))
+    done
     echo "Seçimin (boş bırakırsan ayar dosyasındaki log kullanılır):"
     read log_no
     if [ "$log_no" = "1" ]; then
@@ -62,7 +66,8 @@ if [ "$secim" = "1" ]; then
     read bitis
     echo "Anahtar kelime (boş bırakabilirsin):"
     read anahtar
-elif [ "$secim" = "2" ]; then
+;;
+2)
     log_no=$(whiptail --menu "Hangi log dosyası?" 15 60 2 "0" "${loglar[0]}" "1" "${loglar[1]}" 3>&1 1>&2 2>&3)
     if [ -n "$log_no" ]; then
         log_file="${loglar[$log_no]}"
@@ -70,7 +75,8 @@ elif [ "$secim" = "2" ]; then
     baslangic=$(whiptail --inputbox "Başlangıç tarihi (YYYY-AA-GG, boş olabilir):" 10 60 3>&1 1>&2 2>&3)
     bitis=$(whiptail --inputbox "Bitiş tarihi (YYYY-AA-GG, boş olabilir):" 10 60 3>&1 1>&2 2>&3)
     anahtar=$(whiptail --inputbox "Anahtar kelime (boş olabilir):" 10 60 3>&1 1>&2 2>&3)
-elif [ "$secim" = "3" ]; then
+;;
+3)
     secilen=$(zenity --list --title="Log Analiz" --text="Hangi log dosyası?" --column="Log dosyası" "${loglar[@]}")
     if [ -n "$secilen" ]; then
         log_file="$secilen"
@@ -78,10 +84,12 @@ elif [ "$secim" = "3" ]; then
     baslangic=$(zenity --entry --title="Log Analiz" --text="Başlangıç tarihi (YYYY-AA-GG, boş olabilir):")
     bitis=$(zenity --entry --title="Log Analiz" --text="Bitiş tarihi (YYYY-AA-GG, boş olabilir):")
     anahtar=$(zenity --entry --title="Log Analiz" --text="Anahtar kelime (boş olabilir):")
-else
+;;
+*)
     echo "Hatalı seçim"
     exit 1
-fi
+;;
+esac
 
 
 
