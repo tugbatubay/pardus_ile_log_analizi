@@ -15,8 +15,8 @@ else
 fi
 
 log_file="$LOG_DOSYASI"
-kayit_dosyasi="$KAYIT_DOSYASI"\
-
+kayit_dosyasi="$KAYIT_DOSYASI"
+loglar=("/var/log/auth.log" "/var/log/syslog")
 kayit_yaz(){
     echo "$(date '+%Y-%m-%d %H:%M:%S') | $1" >> "$kayit_dosyasi"
 }
@@ -46,6 +46,16 @@ fi
 
 
 if [ "$secim" = "1" ]; then
+    echo "Hangi log dosyası?"
+    echo "1) ${loglar[0]}"
+    echo "2) ${loglar[1]}"
+    echo "Seçimin (boş bırakırsan ayar dosyasındaki log kullanılır):"
+    read log_no
+    if [ "$log_no" = "1" ]; then
+        log_file="${loglar[0]}"
+    elif [ "$log_no" = "2" ]; then
+        log_file="${loglar[1]}"
+    fi
     echo "Başlangıç tarihi (YYYY-AA-GG, boş bırakabilirsin):"
     read baslangic
     echo "Bitiş tarihi (YYYY-AA-GG, boş bırakabilirsin):"
@@ -53,10 +63,18 @@ if [ "$secim" = "1" ]; then
     echo "Anahtar kelime (boş bırakabilirsin):"
     read anahtar
 elif [ "$secim" = "2" ]; then
+    log_no=$(whiptail --menu "Hangi log dosyası?" 15 60 2 "0" "${loglar[0]}" "1" "${loglar[1]}" 3>&1 1>&2 2>&3)
+    if [ -n "$log_no" ]; then
+        log_file="${loglar[$log_no]}"
+    fi
     baslangic=$(whiptail --inputbox "Başlangıç tarihi (YYYY-AA-GG, boş olabilir):" 10 60 3>&1 1>&2 2>&3)
     bitis=$(whiptail --inputbox "Bitiş tarihi (YYYY-AA-GG, boş olabilir):" 10 60 3>&1 1>&2 2>&3)
     anahtar=$(whiptail --inputbox "Anahtar kelime (boş olabilir):" 10 60 3>&1 1>&2 2>&3)
 elif [ "$secim" = "3" ]; then
+    secilen=$(zenity --list --title="Log Analiz" --text="Hangi log dosyası?" --column="Log dosyası" "${loglar[@]}")
+    if [ -n "$secilen" ]; then
+        log_file="$secilen"
+    fi
     baslangic=$(zenity --entry --title="Log Analiz" --text="Başlangıç tarihi (YYYY-AA-GG, boş olabilir):")
     bitis=$(zenity --entry --title="Log Analiz" --text="Bitiş tarihi (YYYY-AA-GG, boş olabilir):")
     anahtar=$(zenity --entry --title="Log Analiz" --text="Anahtar kelime (boş olabilir):")
