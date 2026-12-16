@@ -2,9 +2,20 @@
 #Log Analizi ve Raporlama
 
 
-log_file=/var/log/auth.log
+ayar_dosyasi="log_analizi.conf"
 
-kayit_dosyasi="calisma_kaydi.txt"
+if [ -f "$ayar_dosyasi" ]; then
+    source "$ayar_dosyasi"
+else
+    echo "Uyarı: $ayar_dosyasi bulunamadı, varsayılan değerler kullanılıyor"
+    LOG_DOSYASI=/var/log/auth.log
+    RAPOR_DOSYASI="$RAPOR_DOSYASI"
+    KAYIT_DOSYASI=calisma_kaydi.txt
+    ILK_N=5
+fi
+
+log_file="$LOG_DOSYASI"
+kayit_dosyasi="$KAYIT_DOSYASI"\
 
 kayit_yaz(){
     echo "$(date '+%Y-%m-%d %H:%M:%S') | $1" >> "$kayit_dosyasi"
@@ -101,32 +112,32 @@ log_fail_counts(){
 }
 
 log_top_ips(){
-    grep "Failed password" "$log_file" | grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}" | sort |uniq -c | sort -rn | head -n5
+    grep "Failed password" "$log_file" | grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}" | sort |uniq -c | sort -rn | head -n "$ILK_N"
 
 }
 log_top_errors(){
-    grep -iE "fail|error|invalid" "$log_file" | sed -E 's/^[^ ]+ [^ ]+ [^:]+: //; s/ for .*//' | sort |uniq -c | sort -rn | head -n 5
+    grep -iE "fail|error|invalid" "$log_file" | sed -E 's/^[^ ]+ [^ ]+ [^:]+: //; s/ for .*//' | sort |uniq -c | sort -rn | head -n "$ILK_N"
 }
-echo "Başarısız giriş sayısı: $(log_fail_counts)" | tee rapor.txt
+echo "Başarısız giriş sayısı: $(log_fail_counts)" | tee "$RAPOR_DOSYASI"
 
-echo "" | tee -a rapor.txt
-echo "Not: conversation failed satırlarında kullanıcı adı olmadığı için listede görünmez" | tee -a rapor.txt
-echo "====SAAT | KULLANICI====" | tee -a rapor.txt
-log_fails | grep "for \[" | awk -F'[][]' '{print substr($1,1,19) " | " $2}' | sort | tee -a rapor.txt
+echo "" | tee -a "$RAPOR_DOSYASI"
+echo "Not: conversation failed satırlarında kullanıcı adı olmadığı için listede görünmez" | tee -a "$RAPOR_DOSYASI"
+echo "====SAAT | KULLANICI====" | tee -a "$RAPOR_DOSYASI"
+log_fails | grep "for \[" | awk -F'[][]' '{print substr($1,1,19) " | " $2}' | sort | tee -a "$RAPOR_DOSYASI"
 
-echo "" | tee -a rapor.txt
-echo "====EN ÇOK DENEME YAPAN IP'LER====" | tee -a rapor.txt
-log_top_ips | tee -a rapor.txt 
-echo "" | tee -a rapor.txt
+echo "" | tee -a "$RAPOR_DOSYASI"
+echo "====EN ÇOK DENEME YAPAN IP'LER====" | tee -a "$RAPOR_DOSYASI"
+log_top_ips | tee -a "$RAPOR_DOSYASI" 
+echo "" | tee -a "$RAPOR_DOSYASI"
 
-echo "====EN SIK HATA MESAJLARI====" | tee -a rapor.txt
-log_top_errors | tee -a rapor.txt
+echo "====EN SIK HATA MESAJLARI====" | tee -a "$RAPOR_DOSYASI"
+log_top_errors | tee -a "$RAPOR_DOSYASI"
 
-kayit_yaz "Analiz bitti | başarısız giriş sayısı: $(log_fail_counts) | rapor: rapor.txt"
+kayit_yaz "Analiz bitti | başarısız giriş sayısı: $(log_fail_counts) | rapor: $RAPOR_DOSYASI"
 rm -f gecici.log gecici2.log
 
 if [ "$secim" = "2" ]; then
-    whiptail --textbox rapor.txt 25 80
+    whiptail --textbox "$RAPOR_DOSYASI" 25 80
 elif [ "$secim" = "3" ]; then
-    zenity --text-info --title="Rapor" --filename=rapor.txt --width=700 --height=500
+    zenity --text-info --title="Rapor" --filename="$RAPOR_DOSYASI" --width=700 --height=500
 fi
