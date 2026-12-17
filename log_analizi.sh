@@ -1,7 +1,7 @@
 #!/bin/bash
 #Log Analizi ve Raporlama
 
-
+# ---------- AYARLAR ----------
 ayar_dosyasi="log_analizi.conf"
 
 if [ -f "$ayar_dosyasi" ]; then
@@ -9,7 +9,7 @@ if [ -f "$ayar_dosyasi" ]; then
 else
     echo "Uyarı: $ayar_dosyasi bulunamadı, varsayılan değerler kullanılıyor"
     LOG_DOSYASI=/var/log/auth.log
-    RAPOR_DOSYASI="$RAPOR_DOSYASI"
+    RAPOR_DOSYASI=rapor.txt
     KAYIT_DOSYASI=calisma_kaydi.txt
     ILK_N=5
 fi
@@ -17,22 +17,49 @@ fi
 log_file="$LOG_DOSYASI"
 kayit_dosyasi="$KAYIT_DOSYASI"
 loglar=("/var/log/auth.log" "/var/log/syslog")
+
+secim=""
+baslangic=""
+bitis=""
+anahtar=""
+
+# ---------- PARAMETRELERİ OKU ----------
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --cli|--rapor) secim="0" ;;
+        --cron-ekle) secim="4" ;;
+        --cron-kaldir) secim="5" ;;
+        --tui) secim="2" ;;
+        --gui) secim="3" ;;
+        --log) log_file="$2"; shift ;;
+        --baslangic) baslangic="$2"; shift ;;
+        --bitis) bitis="$2"; shift ;;
+        --anahtar) anahtar="$2"; shift ;;
+        *) echo "Bilinmeyen seçenek: $1"; exit 1 ;;
+    esac
+    shift
+done
+
+# ---------- ÇALIŞMA KAYDI ----------
 kayit_yaz(){
     echo "$(date '+%Y-%m-%d %H:%M:%S') | $1" >> "$kayit_dosyasi"
 }
 
+# ---------- MENÜ (parametre verilmediyse) ----------
+if [ -z "$secim" ]; then
+    echo "1) Terminal (CLI)"
+    echo "2) Menülü ekran (TUI)"
+    echo "3) Pencere (GUI)"
+    echo "4) Otomatik çalışmayı aç (her gün 09:00)"
+    echo "5) Otomatik çalışmayı kapat"
+    echo "Seçimin (1/2/3/4/5):"
+    read secim
+fi
 
-
-echo "1) Terminal (CLI)"
-echo "2) Menülü ekran (TUI)"
-echo "3) Pencere (GUI)"
-echo "4) Otomatik çalışmayı aç (her gün 09:00)"
-echo "Seçimin (1/2/3/4):"
-read secim
-
+# ---------- CRON ----------
 if [ "$secim" = "4" ]; then
-    klasor=$(pwd)
-    satir="0 9 * * * cd $klasor && printf '1\n\n\n\n' | ./log_analizi.sh"
+    klasor=$(cd "$(dirname "$0")" && pwd)
+    satir="0 9 * * * cd $klasor && ./log_analizi.sh --cli"
 
     if crontab -l 2>/dev/null | grep -q "log_analizi.sh"; then
         echo "Otomatik çalışma zaten açık"
@@ -43,9 +70,21 @@ if [ "$secim" = "4" ]; then
     fi
     exit 0
 fi
-
-
+if [ "$secim" = "5" ]; then
+    if crontab -l 2>/dev/null | grep -q "log_analizi.sh"; then
+        crontab -l 2>/dev/null | grep -v "log_analizi.sh" | crontab -
+        echo "Otomatik çalışma kapatıldı"
+        kayit_yaz "Cron satırı kaldırıldı"
+    else
+        echo "Otomatik çalışma zaten kapalı"
+    fi
+    exit 0
+fi
+# ---------- SORULAR ----------
 case "$secim" in
+0)
+    :
+;;
 1)
     echo "Hangi log dosyası?"
     sira=1
@@ -91,22 +130,20 @@ case "$secim" in
 ;;
 esac
 
-
-
-
+# ---------- DOSYA KONTROLÜ ----------
 if [ ! -f "$log_file" ]; then
-   echo "Dosya Bulunamadı"
-   kayit_yaz "HATA: dosya bulunamadı ($log_file)" 
-   exit 1
-fi 
-
+    echo "Dosya Bulunamadı"
+    kayit_yaz "HATA: dosya bulunamadı ($log_file)"
+    exit 1
+fi
 
 if [ ! -r "$log_file" ]; then
-   echo "Dosya okunamadı.Sudo ile tekrar çalıştırmayı deneyin"
-   kayit_yaz "HATA: dosya okunamadı ($log_file)"
-   exit 1
-fi 
+    echo "Dosya okunamadı.Sudo ile tekrar çalıştırmayı deneyin"
+    kayit_yaz "HATA: dosya okunamadı ($log_file)"
+    exit 1
+fi
 
+# ---------- SÜZME ----------
 kayit_yaz "Analiz başladı | dosya: $log_file | başlangıç: ${baslangic:-yok} | bitiş: ${bitis:-yok} | anahtar: ${anahtar:-yok}"
 cp "$log_file" gecici.log
 
@@ -127,23 +164,24 @@ fi
 
 log_file=gecici.log
 
-  
+# ---------- ANALİZ FONKSİYONLARI ----------
 log_fails(){
-     grep -E "auth could not identify password|conversation failed" "$log_file"
-
+    grep -E "auth could not identify password|conversation failed" "$log_file"
 }
-log_fail_counts(){
-       log_fails | wc -l
 
+log_fail_counts(){
+    log_fails | wc -l
 }
 
 log_top_ips(){
-    grep "Failed password" "$log_file" | grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}" | sort |uniq -c | sort -rn | head -n "$ILK_N"
+    grep "Failed password" "$log_file" | grep -oE "[0-9]{1,3}(\.[0-9]{1,3}){3}" | sort | uniq -c | sort -rn | head -n "$ILK_N"
+}
 
-}
 log_top_errors(){
-    grep -iE "fail|error|invalid" "$log_file" | sed -E 's/^[^ ]+ [^ ]+ [^:]+: //; s/ for .*//' | sort |uniq -c | sort -rn | head -n "$ILK_N"
+    grep -iE "fail|error|invalid" "$log_file" | sed -E 's/^[^ ]+ [^ ]+ [^:]+: //; s/ for .*//' | sort | uniq -c | sort -rn | head -n "$ILK_N"
 }
+
+# ---------- RAPOR ----------
 echo "Başarısız giriş sayısı: $(log_fail_counts)" | tee "$RAPOR_DOSYASI"
 
 echo "" | tee -a "$RAPOR_DOSYASI"
@@ -153,7 +191,7 @@ log_fails | grep "for \[" | awk -F'[][]' '{print substr($1,1,19) " | " $2}' | so
 
 echo "" | tee -a "$RAPOR_DOSYASI"
 echo "====EN ÇOK DENEME YAPAN IP'LER====" | tee -a "$RAPOR_DOSYASI"
-log_top_ips | tee -a "$RAPOR_DOSYASI" 
+log_top_ips | tee -a "$RAPOR_DOSYASI"
 echo "" | tee -a "$RAPOR_DOSYASI"
 
 echo "====EN SIK HATA MESAJLARI====" | tee -a "$RAPOR_DOSYASI"
@@ -162,6 +200,7 @@ log_top_errors | tee -a "$RAPOR_DOSYASI"
 kayit_yaz "Analiz bitti | başarısız giriş sayısı: $(log_fail_counts) | rapor: $RAPOR_DOSYASI"
 rm -f gecici.log gecici2.log
 
+# ---------- RAPORU PENCEREDE GÖSTER ----------
 if [ "$secim" = "2" ]; then
     whiptail --textbox "$RAPOR_DOSYASI" 25 80
 elif [ "$secim" = "3" ]; then
