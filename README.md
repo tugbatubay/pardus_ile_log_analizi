@@ -99,3 +99,21 @@ ILK_N=5
 
 - `rapor.txt`: özet rapor
 - `calisma_kaydi.txt`: tarihli işlem ve hata kaydı
+
+
+## Zorunlu Özellikler Tablosu
+
+Satır numaraları log_analizi.sh dosyasındandır.
+
+| No | Özellik | Kodda nerede |
+|---|---|---|
+| 1 | Üç çalışma kipi (GUI, TUI, CLI), parametreyle seçilir | Parametreleri okuyan kısım satır 97, menü satır 125 |
+| 2 | Cron ile zamanlama (ekleme ve kaldırma) | Ekleme satır 129, kaldırma satır 149 |
+| 3 | Günlük (log) tutma, >> ve 2>> | >> ilk kullanım satır 38, 2>> ilk kullanım satır 138 |
+| 4 | Fonksiyonlar (en az 3) | kayit_yaz satır 37, hata_cik satır 41, filtrele satır 239, log_fails satır 278, log_top_ips satır 286 |
+| 5 | if, case ve döngü | if satır 10, case satır 96, while satır 95, for satır 175 |
+| 6 | Dizi | loglar dizisi satır 29 |
+| 7 | Pipe zinciri (en az 3 komut) | satır 287 |
+| 8 | Düzenli ifade | grep -oE satır 287, sed -E satır 291, awk satır 301 |
+| 9 | Ayarlar | Ayar dosyası log_analizi.conf, okunduğu satır 11 |
+| 10 | Hata kontrolü | hata_cik satır 41, yetki kontrolü satır 113, bağımlılık kontrolü satır 69, tarih kontrolü satır 77 |
