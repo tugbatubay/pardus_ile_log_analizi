@@ -117,3 +117,26 @@ Satır numaraları log_analizi.sh dosyasındandır.
 | 8 | Düzenli ifade | grep -oE satır 287, sed -E satır 291, awk satır 301 |
 | 9 | Ayarlar | Ayar dosyası log_analizi.conf, okunduğu satır 11 |
 | 10 | Hata kontrolü | hata_cik satır 41, yetki kontrolü satır 113, bağımlılık kontrolü satır 69, tarih kontrolü satır 77 |
+
+
+## Ekran Görüntüleri
+
+CLI kipi:
+
+![CLI kipi](ekran_goruntuleri/cli.png)
+
+TUI kipi (whiptail):
+
+![TUI kipi](ekran_goruntuleri/tui.png)
+
+GUI kipi (zenity):
+
+![GUI kipi](ekran_goruntuleri/gui.png)
+
+Cron ile zamanlama:
+
+![Cron](ekran_goruntuleri/cron.png)
+
+Yardım ekranı:
+
+![Yardım](ekran_goruntuleri/yardim.png)
