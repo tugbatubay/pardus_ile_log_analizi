@@ -139,4 +139,4 @@ Cron ile zamanlama:
 
 Yardım ekranı:
 
-![Yardım](ekran_goruntuleri/yardim.png)
+![Yardım](ekran_goruntuleri/yardım.png)
