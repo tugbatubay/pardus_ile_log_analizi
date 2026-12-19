@@ -140,3 +140,8 @@ Cron ile zamanlama:
 Yardım ekranı:
 
 ![Yardım](ekran_goruntuleri/yardım.png)
+
+
+## Tanıtım Videosu
+
+[YouTube'da izle](https://youtu.be/x5vJYIUtYvs)
